@@ -1,0 +1,15 @@
+.env
+__pycache__/
+brain/memory/
+brain.log
+brain/google_client.json
+brain/google_token.json
+pc_agent/.env
+brain/pc.env
+pc_agent/agent.log
+pc_agent/.spotify_cache
+
+# downloaded speech model, see README
+android/app/src/main/assets/model-en-us/
+local.properties
+.idea/

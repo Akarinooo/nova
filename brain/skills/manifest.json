@@ -1,0 +1,17 @@
+{
+  "moon_phase": {
+    "description": "Computes the moon phase and illumination for a given date (default today) using a local astronomical approximation.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, optional"
+        }
+      }
+    },
+    "deps": [],
+    "approved": true,
+    "updated": "2026-10-10T18:20:47"
+  }
+}
