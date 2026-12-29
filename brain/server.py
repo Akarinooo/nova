@@ -3,6 +3,7 @@
 Run: uvicorn server:app --host 127.0.0.1 --port 8765
 """
 from pathlib import Path
+import threading
 
 from dotenv import load_dotenv
 
@@ -16,6 +17,7 @@ import usage  # noqa: E402
 
 app = FastAPI()
 jarvis = Jarvis()
+_lock = threading.Lock()
 
 
 class Utterance(BaseModel):
@@ -24,9 +26,10 @@ class Utterance(BaseModel):
 
 @app.post("/ask")
 def ask(u: Utterance) -> dict:
-    reply = jarvis.ask(u.text)
-    # "listen": False tells the app to skip its follow-up window (e.g. music is now playing).
-    return {"reply": reply, "listen": not jarvis.music_started}
+    with _lock:
+        reply = jarvis.ask(u.text)
+        # "listen": False tells the app to skip its follow-up window (e.g. music is now playing).
+        return {"reply": reply, "listen": not jarvis.music_started}
 
 
 @app.get("/usage")
@@ -41,5 +44,8 @@ def health() -> dict:
 
 @app.post("/reset")
 def reset() -> dict:
-    jarvis.messages.clear()
+    with _lock:
+        jarvis.messages.clear()
+        jarvis.pending_approval = None
+        jarvis.pending_action = None
     return {"ok": True}
