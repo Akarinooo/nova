@@ -146,12 +146,12 @@ class Jarvis:
         if not meta["approved"]:
             self.pending_approval = name
             return f"Skill '{name}' is awaiting user approval. Ask the user."
-        if meta["deps"]:
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", *meta["deps"]], check=False)
         skill_env = {
             k: v for k, v in os.environ.items()
             if k not in {"ANTHROPIC_API_KEY", "NOVA_PC_TOKEN"}
         }
+        if meta["deps"]:  # packages can run code while installing, so they get the same environment
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", *meta["deps"]], check=False, env=skill_env)
         try:
             proc = subprocess.run(
                 [sys.executable, "-P", str(RUNNER), str(SKILLS_DIR / f"{name}.py")],

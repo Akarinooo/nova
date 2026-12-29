@@ -1,5 +1,6 @@
 """Unit tests for Nova's brain skill lifecycle, env isolation, memory, and server locking."""
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -80,6 +81,26 @@ class TestJarvisBrain(unittest.TestCase):
         ):
             out = self.j._run_skill("env_check", {})
         self.assertEqual(out.strip(), "MISSING|MISSING|visible")
+
+    def test_skill_cannot_open_secret_files(self):
+        runner = self.tmp_path / "skill_runner.py"
+        shutil.copy(jarvis_mod.RUNNER, runner)
+        (self.tmp_path / ".env").write_text("KEY=dummy")
+        (self.tmp_path / "notes.txt").write_text("public")
+        code = (
+            "from pathlib import Path\n"
+            "def run(path):\n"
+            "    try:\n"
+            "        return Path(path).read_text()\n"
+            "    except PermissionError:\n"
+            "        return 'BLOCKED'\n"
+        )
+        self.j._create_skill("read_file", "Reads a file", {}, code)
+        self.j._approve_pending()
+        with mock.patch.object(jarvis_mod, "RUNNER", runner):
+            for name, expected in ((".env", "BLOCKED"), ("skills/../.env", "BLOCKED"), ("notes.txt", "public")):
+                out = self.j._run_skill("read_file", {"path": str(self.tmp_path / name)})
+                self.assertEqual(out.strip(), expected)
 
     def test_memory_remember_and_forget(self):
         self.assertEqual(self.j._remember("city", "Singapore"), "Remembered.")
