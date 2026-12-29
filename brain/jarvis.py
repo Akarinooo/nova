@@ -148,10 +148,15 @@ class Jarvis:
             return f"Skill '{name}' is awaiting user approval. Ask the user."
         if meta["deps"]:
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", *meta["deps"]], check=False)
+        skill_env = {
+            k: v for k, v in os.environ.items()
+            if k not in {"ANTHROPIC_API_KEY", "NOVA_PC_TOKEN"}
+        }
         try:
             proc = subprocess.run(
                 [sys.executable, "-P", str(RUNNER), str(SKILLS_DIR / f"{name}.py")],
                 input=json.dumps(args or {}), capture_output=True, text=True, timeout=30,
+                env=skill_env,
             )
         except subprocess.TimeoutExpired:
             return "Skill timed out after 30s."
